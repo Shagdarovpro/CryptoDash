@@ -30,13 +30,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_riverpod: ^2.4.9
+  flutter_riverpod: ^2.4.0
   go_router: ^14.0.0
-  graphql_flutter: ^5.1.2
-  drift: ^2.14.0
+  http: ^1.2.0
+  drift: ^2.15.0
   drift_flutter: any
   path: ^1.8.3
-  path_provider: ^2.1.3
+  path_provider: ^2.1.1
   fl_chart: ^0.66.0
   shimmer: ^3.0.0
   lottie: ^3.1.0

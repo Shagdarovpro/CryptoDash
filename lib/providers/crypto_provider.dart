@@ -1,32 +1,46 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
-import '../../core/graphql/graphql_client.dart';
-import '../../data/models/coin_model.dart';
-import 'dart:developer' as developer;
+import 'package:http/http.dart' as http;
 
-const topCoinsQuery = r'''
-query {
-  ethereum: markets(limit: 10, orderBy: {marketCapRank: asc}) {
-    baseCurrency {
-      name
-      symbol
-    }
-    ticker {
-      lastPrice
-    }
+// Модель для криптовалюты
+class Coin {
+  final String id;
+  final String name;
+  final String symbol;
+  final double priceUsd;
+  final String imageUrl;
+
+  Coin({
+    required this.id,
+    required this.name,
+    required this.symbol,
+    required this.priceUsd,
+    required this.imageUrl,
+  });
+
+  factory Coin.fromJson(Map<String, dynamic> json) {
+    return Coin(
+      id: json['id'],
+      name: json['name'],
+      symbol: json['symbol'],
+      priceUsd: (json['current_price'] as num).toDouble(),
+      imageUrl: json['image'],
+    );
   }
 }
-''';
 
-final cryptoProvider = FutureProvider.autoDispose<List<CoinModel>>((ref) async {
-  final client = ref.watch(graphQLClientProvider);
-  final result = await client.query(QueryOptions(document: gql(topCoinsQuery)));
+// Провайдер списка монет
+final cryptoProvider = FutureProvider<List<Coin>>((ref) async {
+  final url = Uri.parse(
+    'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=10&page=1',
+  );
 
-  if (result.hasException) {
-    developer.log('GraphQL Error: ${result.exception}');
-    throw Exception(result.exception.toString());
+  final response = await http.get(url);
+
+  if (response.statusCode == 200) {
+    final List<dynamic> data = json.decode(response.body);
+    return data.map((coin) => Coin.fromJson(coin)).toList();
+  } else {
+    throw Exception('Failed to load coins');
   }
-
-  final data = result.data?['ethereum'] as List<dynamic>;
-  return data.map((e) => CoinModel.fromGraphQL(e)).toList();
 });
